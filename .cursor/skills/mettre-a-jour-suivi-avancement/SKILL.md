@@ -2,7 +2,9 @@
 name: mettre-a-jour-suivi-avancement
 description: >-
   Update the current calendar week’s suivi HTML for a shipped version
-  and regenerate the sibling PDF when a script exists. Use when the user
+  and regenerate the sibling PDF when a script exists; with role
+  suivi-alternance, also tick the version's objective in semaine.md, add a
+  line to « Fait » and propose the deliverable change. Use when the user
   types `/msa`, says « mets à jour le suivi d’avancement », or when
   finaliser-la-version runs this step. Does not create the week folder
   (that is `/os`).
@@ -14,7 +16,7 @@ Triggered by **`/msa`**, **« mets à jour le suivi d’avancement »**, or by *
 
 If role **`suivi-avancement`** is missing or unresolved → one line **soft-skip** (do **not** stop a parent finaliser release). Remind that suivi is opt-in at `/init`.
 
-Paths: **`agents/roles.yml`**. Convention: **`docs/suivi-avancement/README.md`**.
+Paths (**`agents/roles.yml`**): the **weeks folder** is role **`suivi-avancement`**. The **suivi folder** `<suivi>` is role **`suivi-alternance`** when it resolves (optional: a suivi with a `semaine.md` per week, success criteria `criteres.yml` and a `calendrier.yml`), else the weeks folder itself. Convention: **`<suivi>/README.md`**; template **`<suivi>/template-semaine.html`**; PDF script **`<suivi>/generer-pdf.mjs`**.
 
 ## 0. Version
 
@@ -34,7 +36,7 @@ Done when: HTML path known, or soft-skip done.
 
 ## 2. Update the HTML for the version
 
-Follow **`docs/suivi-avancement/README.md`** (*Structure HTML*, *Langage*):
+Follow **`<suivi>/README.md`** (*Structure HTML*, *Langage*):
 
 1. TOC: ensure an entry `#version-<id>` under Descriptif des versions, labelled as above.
 2. Bloc `.version#version-<id>`: create if missing; heading `VX.Y.Z — <Titre>` (no Release: `<Titre>`, and say « Sans Release » in the body); set badge to  
@@ -46,14 +48,23 @@ Follow **`docs/suivi-avancement/README.md`** (*Structure HTML*, *Langage*):
 
 Do **not** edit other weeks. Do **not** rewrite the whole HTML without need.
 
+## 2b. `semaine.md` and the deliverables (opt-in)
+
+Only when role **`suivi-alternance`** resolves **and** the week folder has a **`semaine.md`** (format: `<suivi>/README.md`); otherwise one line soft-skip, continue.
+
+1. **Objective**: the `objectifs` entry that this version delivers (same subject as its `.version` block / roadmap Objectif) → `atteint: true`. None matches → add `{texte: <what the users now see, functional language>, atteint: true}`.
+2. **Fait**: add one bullet under `## Fait`, plain language (what the users see or can do now; no version number, no tool name, no ticket). Do not duplicate a bullet that already says it.
+3. **`bilan`**: when the PDF of step 3 exists, set `bilan: <its file name>`.
+4. **Deliverables** (only when `<suivi>/criteres.yml` exists): propose, in French, the change this version brings to one or more `L…` (which success criteria `L….n` it completes: `etat: fait` + `fait_le` = the merge date; `ou_on_en_est`; one `preuves` entry pointing at the spec or the Release) and the `livrables` of the week to add (the criteria refs `L….n` it advances, not only `L…`). **Called by `finaliser-la-version`** → print the proposal only, write nothing in `criteres.yml`. **Typed `/msa`** → wait for **oui** before writing `criteres.yml` and `livrables`.
+
 ## 3. PDF
 
-If **`docs/suivi-avancement/generer-pdf.mjs`** is **absent** → one line soft-skip: HTML updated, PDF skipped (no script in this repo). Continue.
+If **`<suivi>/generer-pdf.mjs`** is **absent** → one line soft-skip: HTML updated, PDF skipped (no script in this repo). Continue.
 
 If present, from repo root:
 
 ```bash
-node docs/suivi-avancement/generer-pdf.mjs <chemin-du-html-ou-dossier-semaine>
+node <suivi>/generer-pdf.mjs <chemin-du-html-ou-dossier-semaine>
 ```
 
 If the script fails (PDF locked, no Chrome/Edge, …): **stop**. HTML may already be updated — say so in one line and tell the user how to fix (close the PDF, install Chrome/Edge, rerun the command). Do not invent another print method.
@@ -64,7 +75,7 @@ Called by **`finaliser-la-version`** → skip: it regenerates the aperçus after
 
 Typed **`/msa`** (opt-in) — only when role **`docs-site`** resolves and `docs-site/scripts/capturer-apercus-readme.mjs` exists: from the repo root, run `node docs-site/scripts/capturer-apercus-readme.mjs`, so the README capture of the suivi matches the HTML. It soft-skips (exit 0, `[apercus-readme] soft-skip : …`) when the README shows no aperçu or Playwright is missing: one line, continue. Never leave this to a bot commit on **base**. Changed `docs/img/apercu-*.png` / `README.md` go in the same later `/c` as the suivi HTML; a `README.md` diff made only of line endings → `git checkout -- README.md`.
 
-Done when: HTML updated and PDF regenerated (or soft-skip: no week / no script / parent finaliser), and, for a typed `/msa`, aperçus attempted (or soft-skip).
+Done when: HTML updated and PDF regenerated (or soft-skip: no week / no script / parent finaliser), `semaine.md` ticked and « Fait » completed and the deliverable change proposed (or soft-skip: no role `suivi-alternance` / no `semaine.md`), and, for a typed `/msa`, aperçus attempted (or soft-skip).
 
 ## Not this skill
 

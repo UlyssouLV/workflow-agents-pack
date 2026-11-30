@@ -16,6 +16,11 @@
 #                       app sources). Read by finaliser-la-version: a version
 #                       whose diff touches none of them (tests/ and *.md
 #                       ignored) gets no Release. Missing → always a Release.
+#   suivi-alternance  — folder of a richer suivi (README, template-semaine.html,
+#                       generer-pdf.mjs, criteres.yml, calendrier.yml), when the
+#                       weeks (role suivi-avancement) live in a sub-folder of it.
+#                       /os then writes a semaine.md per week and /msa ticks it.
+#                       Missing → the weeks folder holds the convention, no semaine.md.
 
 roles:
   roadmap:
