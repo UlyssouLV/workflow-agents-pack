@@ -1,11 +1,14 @@
 ---
 name: lancer-tests
 description: >-
-  Run the test suites under role test-roots (agents/roles.yml), scoped to
-  changed files when possible. Detect the runner in each root (pytest+venv,
-  else npm test, else cargo test). Use when the user types `/t` or `/t -a`, or says « lance
-  les tests », or when another skill tells you to run lancer-tests.
-  `-a` forces every test-root full suite. Do not commit. Do not close issues.
+  Run the test suites under role test-roots (agents/roles.yml): `/t` runs only
+  the tests tied to the changed files (no full-suite fallback), `/t -a` every
+  root's full suite. Detect the runner in each root (pytest+venv, else npm
+  test, else cargo test); pytest runs on a few xdist workers, in the
+  background, with progress, pause and resume when the root offers them. Use
+  when the user types `/t` or `/t -a`, says « lance les tests », asks where the
+  tests are, to pause or resume them, or when another skill tells you to run
+  lancer-tests. Do not commit. Do not close issues.
 ---
 
 # Run package tests
@@ -13,6 +16,11 @@ description: >-
 `/` = this skill’s trigger. `-` = options. Treat `/t` and `-a` as whole tokens.
 
 If role **`agent-adapter`** has a Tests section, apply those extra rules. Do not invent a different test style.
+
+**Two modes, chosen by the caller, never by this skill:**
+
+- **`/t` — targeted.** The tests of what changed. While a version is being built (`/implement`, `encadrer-implement`, `/cci -t`, `/vf`). Nothing tied to the change → that root runs **nothing**: say so. The full suite runs in the PR's CI on every push, and `finaliser-la-version` does not tag until it is green (required checks).
+- **`/t -a` — full.** Every root, whole suite. Only when the human types it, or when `finaliser-la-version` merges the base into the branch (its step 0).
 
 Paths: **`agents/roles.yml`**. Role **`test-roots`** must resolve; else **stop** (do not invent roots).
 
@@ -31,7 +39,7 @@ If **`-a`** is present: skip scoping. Run **every** test-root with its **full** 
 **Select test-roots:**
 
 - Any changed path that lies under a `test-roots` entry → that root is selected.
-- If **no** selected root → select **every** test-root (safe fallback).
+- If **no** selected root → **nothing to run**. Say which files changed and that none lies under a test-root; the CI and `/t -a` cover them. Done (success).
 
 Done when the set of roots to run is known. Report whether the file list came from the working tree or from `origin/main...HEAD`.
 
@@ -63,9 +71,9 @@ For each **pytest-venv** root, build the pytest argument list from changed files
 **Run mode for this root:**
 
 - At least one existing test path → `.venv/.../python -m pytest <those paths>`
-- Zero matches (including: only non-Python / docs / config touched, or no test file found) → **full suite** of the root: `.venv/.../python -m pytest` with no path args. Say that the scope fell back to the full suite.
+- Zero matches (including: only non-Python / docs / config touched, or no test file found) → run **nothing** in this root. Say so, and that `/t -a` (or the CI) runs its full suite. Never fall back to the full suite here.
 
-For **npm-test** roots: always `npm test` (no path filter).
+For **npm-test** roots: `npm test` (no path filter), only when the root was selected in step 1.
 
 For **cargo-test** roots: always `cargo test --workspace` (no path filter).
 
@@ -73,13 +81,23 @@ For **cargo-test** roots: always `cargo test --workspace` (no path filter).
 
 From that root:
 
-- pytest-venv: `.venv/bin/python -m pytest` … (Windows: `.venv/Scripts/python.exe -m pytest`) with the args from step 3 (or none if `-a` / fallback).
+- pytest-venv: `.venv/bin/python -m pytest` … (Windows: `.venv/Scripts/python.exe -m pytest`) with the args from step 3 (or none with `-a`), plus the workers below.
 - npm-test: `npm test`
 - cargo-test: `cargo test --workspace`
 
+**Workers (pytest).** When `pytest-xdist` is declared in the root's `pyproject.toml`, add `-n <W>`: `W` = `$TESTS_WORKERS` if set, else **3**; with paths from step 3, never more than the number of test files passed (one file → no `-n`); with `-a`, always `-n <W>`. Never `-n auto`: each worker may start its own database container, several clones of the repo run tests at the same time, and `auto` fills the memory of the machine (Docker's VM on a Mac).
+
+**Progress, pause, resume (pytest).** When the root has `tests/avancement.py` (opt-in, project-owned), run pytest in the **background** (Bash `run_in_background`), and tell the human in one line they can ask where it is, pause it, or resume it. Then, from that root:
+
+- **Where it is** (the human asks, or you check before reporting): `.venv/bin/python -m tests.avancement` — done / total, green, failures so far, tests per minute, time left. Quote it; do not poll in a loop.
+- **Pause**: `.venv/bin/python -m tests.avancement pause`. Each worker finishes the test it is running, then waits: no test is cut, none turns red from the pause. **Resume**: `.venv/bin/python -m tests.avancement reprise`.
+- **Stopped on the way** (session closed, process killed, machine asleep; the summary says « arrêtée en route »): rerun the **same** command with `--reprendre`. Tests already green in that run are skipped; failures and the test that was cut run again.
+
+Without `tests/avancement.py`, run pytest in the foreground as before.
+
 Any non-zero exit → **fail**. Report the failures. Do not continue a caller’s later steps.
 
-Done when every selected suite exited 0, or as soon as one failed. Say which runner each root used and whether pytest was **scoped** or **full**.
+Done when every selected suite exited 0 (or had nothing to run), or as soon as one failed. Say which runner each root used, whether pytest was **targeted** or **full**, and its worker count.
 
 ## Not this skill
 
