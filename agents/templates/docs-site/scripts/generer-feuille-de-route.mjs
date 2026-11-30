@@ -12,6 +12,10 @@
  * feuille par scripts/avancement-feuille-de-route.mjs (vérifié sur chaque PR).
  * Ce script les lit telles quelles ; sans numéro, les numéros cités y sont
  * remplacés par le titre de la version.
+ *
+ * Versions nommées (`## Ensuite : <Titre>` et ligne **Nom.** `` `<nom>` ``) :
+ * présentées par leur titre, adressées par leur nom ; les noms cités en gras
+ * (État, Bloquée par, Hors périmètre) deviennent des liens comme les numéros.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,12 +96,12 @@ function lireEtat(corps) {
   const ouvrable = /^Ouvrable/.test(m[1]);
   const attend = ouvrable
     ? []
-    : [...m[1].matchAll(/\*\*(\d+\.\d+\.\d+)\*\*/g)].map((x) => x[1]);
+    : [...m[1].matchAll(/\*\*([^*]+)\*\*/g)].map((x) => x[1]);
   return {etat: ouvrable ? 'ouvrable' : 'bloquee', attend};
 }
 
 function parserEnsuite(markdown, parTitre) {
-  const re = /^## (Prochaine|Ensuite) : (\d+\.\d+(?:\.\d+)?)\s*[—–\-]\s*(.+)$/gm;
+  const re = /^## (Prochaine|Ensuite) : (?:(\d+\.\d+(?:\.\d+)?)\s*[—–\-]\s*)?(.+)$/gm;
   const indices = [];
   let match;
   while ((match = re.exec(markdown)) !== null) {
@@ -120,11 +124,14 @@ function parserEnsuite(markdown, parTitre) {
           ? plusTard
           : markdown.length;
     const corps = markdown.slice(courant.headerEnd, fin).trim();
-    const slug = parTitre ? slugDuTitre(courant.titre) : `v${courant.version}`;
+    const nom = corps.match(/^\*\*Nom\.\*\*\s*`([a-z0-9-]+)`/m)?.[1] ?? null;
+    const numerotee = Boolean(courant.version) && !nom;
+    const slug = nom ?? (parTitre || !numerotee ? slugDuTitre(courant.titre) : `v${courant.version}`);
     versions.push({
-      numero: courant.version,
+      numero: nom ?? courant.version,
+      parTitre: parTitre || !numerotee,
       prochaine: courant.prochaine,
-      version: parTitre ? null : courant.version,
+      version: parTitre || !numerotee ? null : courant.version,
       titre: courant.titre,
       resume: tronquer(extraireObjectif(corps)),
       corps,
@@ -140,17 +147,19 @@ function parserEnsuite(markdown, parTitre) {
   const citer = (numero) => {
     const cible = aVenir.get(numero);
     if (cible) {
-      return `[${parTitre ? cible.titre : numero}](./${cible.slug}.md)`;
+      return `[${cible.parTitre ? cible.titre : numero}](./${cible.slug}.md)`;
     }
     const titre = livres.get(numero);
     return parTitre && titre ? `**${titre}** (livrée)` : `**${numero}**`;
   };
   for (const v of versions) {
-    v.corps = v.corps.replace(/\*\*(\d+\.\d+\.\d+)\*\*/g, (_, n) => citer(n));
+    v.corps = v.corps.replace(/\*\*([^*]+)\*\*/g, (tout, n) =>
+      aVenir.has(n) || /^\d+\.\d+\.\d+$/.test(n) ? citer(n) : tout,
+    );
     v.attend = v.attend
       .map((n) => aVenir.get(n))
       .filter(Boolean)
-      .map((b) => ({titre: parTitre ? b.titre : `${b.numero} — ${b.titre}`, href: b.href}));
+      .map((b) => ({titre: b.parTitre ? b.titre : `${b.numero} — ${b.titre}`, href: b.href}));
   }
   return versions;
 }

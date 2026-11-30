@@ -20,7 +20,11 @@ Git, tests, and closing the child go through the skills below, not inline. The q
 
 ## 1. Tests
 
-Run skill **`lancer-tests`** as if the user had typed **`/t`**. If it fails: **stop**. No commit, no close.
+Run skill **`lancer-tests`** as if the user had typed **`/t`**: the **targeted** tests of this ticket's files, never **`-a`**. The full suite runs in the PR's CI on every push; `finaliser-la-version` does not tag until it is green on the PR `HEAD` (required checks). If it fails: **stop**. No commit, no close.
+
+The ticket's own tests are in the working tree, so they are in the target. If `/t` ran nothing for a root whose code this ticket changed, the tests that prove the acceptance criteria (step 2) are missing: write them first.
+
+This `/t` is the **only** test run of the wrap. It replaces the plugin's "full test suite once at the end": do **not** run `/t -a`, and do **not** run pytest with no path arguments on top of it. What `/t` itself runs is allowed, `npm test` of an npm root included (it runs that root's whole suite: that is `/t`, not a breach). Typecheck and single test files during TDD stay as the plugin says.
 
 ## 2. Acceptance criteria
 

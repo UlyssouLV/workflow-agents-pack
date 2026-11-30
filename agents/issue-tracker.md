@@ -150,7 +150,7 @@ _(rempli par `/th`)_
 
 ## Ce qu’on peut faire maintenant
 
-_(brouillon produit pour la release ; images sous `docs/img/changelog/<nom>/`)_
+_(brouillon produit pour la release ; images sous `docs/img/changelog/<nom>/` ; une ligne `Pour : …` sous chaque puce quand le projet a `scripts/brouillon-nouveautes.mjs`)_
 ```
 
 - At version open: create with empty Plan / Résultats / product draft (placeholders above).

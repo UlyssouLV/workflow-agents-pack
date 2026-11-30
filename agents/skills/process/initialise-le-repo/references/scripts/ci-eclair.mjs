@@ -16,6 +16,7 @@
  *
  * Usage (job `changes` de ci.yml) :
  *   GH_TOKEN=… GITHUB_REPOSITORY=o/r HEAD_SHA=… HEAD_REF=… BASE_SHA=… node scripts/ci-eclair.mjs
+ *   CI_WORKFLOW=tests.yml : nom du fichier du workflow de PR s'il ne s'appelle pas ci.yml.
  * Écrit `eclair=true|false` dans $GITHUB_OUTPUT (sinon sur stdout). Sort
  * toujours 0 : une erreur vaut CI complète.
  */
@@ -87,9 +88,11 @@ async function gh(chemin) {
 
 async function decider() {
   const {GITHUB_REPOSITORY: slug, HEAD_SHA: headSha, HEAD_REF: headRef, BASE_SHA: baseActuelle} = process.env;
+  // Fichier du workflow de PR dont on lit les runs verts (ci.yml par défaut).
+  const workflow = process.env.CI_WORKFLOW || 'ci.yml';
   if (!slug || !headSha || !headRef || !baseActuelle) throw new Error('GITHUB_REPOSITORY, HEAD_SHA, HEAD_REF et BASE_SHA requis');
   const {workflow_runs: runs = []} = await gh(
-    `/repos/${slug}/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=30&branch=${encodeURIComponent(headRef)}`,
+    `/repos/${slug}/actions/workflows/${workflow}/runs?event=pull_request&status=success&per_page=30&branch=${encodeURIComponent(headRef)}`,
   );
   const runVert = dernierRunVert(runs, headSha);
   const headVert = runVert?.head_sha ?? null;

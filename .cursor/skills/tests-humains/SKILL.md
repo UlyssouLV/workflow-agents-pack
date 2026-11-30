@@ -77,7 +77,7 @@ From the **current user message** (and images attached in this chat):
 
 - Which of the remaining scenarios were **played** (pass / fail / notes); the human may also overturn an agent result
 - Which were **not played** (short reason OK)
-- Product bullets for **Ce qu’on peut faire maintenant** if the human stated them; otherwise draft them from the played scenarios + parent spec (product language)
+- Product bullets for **Ce qu’on peut faire maintenant** if the human stated them; otherwise draft them from the played scenarios + parent spec (product language), each with its proposed **`Pour :`** targeting when the draft is opt-in (step 5); keep a targeting the human gave
 
 Partial plans are OK. Do not invent failures the human did not report. Keep the `### Joué par l’agent` results already on the ticket.
 
@@ -108,6 +108,18 @@ No images → skip this step. Text-only results are enough to close.
 
     ![Filtres conservés](https://github.com/<owner>/<repo>/raw/<sha>/docs/img/changelog/<version>/scenario-2-filtres.png)
   ```
+
+  **Targeting per bullet** (opt-in: only when `scripts/brouillon-nouveautes.mjs` exists — Finalise turns each bullet into one entry of the version's update draft, `docs/nouveautes/<nom>/`): right under each bullet (blank line, indented), a line **`Pour : …`** with the audiences you propose, from the parent spec and the scenarios that proved it, comma-separated, among the audience names listed in `docs/nouveautes/README.md` (project-owned, with its own rules, e.g. an audience that `Tous` does not include). One bullet = one capability for one audience: split a bullet whose parts concern different audiences. Then its screenshot; an extra indented paragraph is kept as text of the entry. No HTML, quote, code block or table inside a bullet (the draft refuses them). The human may correct the targeting in pass B; Finalise refuses a bullet without `Pour :`.
+
+  ```markdown
+  - Voir d’un coup d’œil le statut d’un dossier ouvert.
+
+    Pour : <public>, <autre public>
+
+    ![Liste des dossiers](https://github.com/<owner>/<repo>/raw/<sha>/docs/img/changelog/<version>/scenario-1-liste.png)
+  ```
+
+  Nothing new for the users (optimisations, fixes with no visible change, process): leave **`## Ce qu’on peut faire maintenant`** out of the body (or empty) — then the version gets no draft.
 
 ## 6. Close
 
