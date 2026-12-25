@@ -7,7 +7,8 @@
  * Sur `main`, ci.yml ne l'appelle pas : tout tourne.
  *
  * Dernier HEAD vert = HEAD du run de ci.yml réussi le plus récent sur la
- * branche de la PR. Il doit être un ancêtre du HEAD courant (pas de
+ * branche de la PR **et qui a vraiment tourné** : le run d'une PR en brouillon
+ * peut sauter tous ses jobs et finir « réussi » sans rien tester. Il doit être un ancêtre du HEAD courant (pas de
  * force-push depuis), et la base de la PR ne doit pas avoir bougé depuis ce
  * run (le run d'une PR teste la fusion avec la base : une base qui a bougé
  * n'a jamais été testée avec cette branche). Un fichier renommé compte par
@@ -17,6 +18,10 @@
  * Usage (job `changes` de ci.yml) :
  *   GH_TOKEN=… GITHUB_REPOSITORY=o/r HEAD_SHA=… HEAD_REF=… BASE_SHA=… node scripts/ci-eclair.mjs
  *   CI_WORKFLOW=tests.yml : nom du fichier du workflow de PR s'il ne s'appelle pas ci.yml.
+ *   CI_JOB_CHANGES=« nom du job » : job qui doit avoir réussi pour qu'un run compte,
+ *   à donner quand un job de synthèse tourne même sur un brouillon (son `name:`
+ *   exact dans CI_WORKFLOW : un autre nom, et la CI n'est jamais éclair). Absent :
+ *   au moins un job réussi suffit.
  * Écrit `eclair=true|false` dans $GITHUB_OUTPUT (sinon sur stdout). Sort
  * toujours 0 : une erreur vaut CI complète.
  */
@@ -29,12 +34,21 @@ const MAX_FICHIERS = 300;
 
 const sansRelance = (fichier) => fichier === 'README.md' || fichier.startsWith('docs/img/');
 
-/** Run réussi le plus récent, hors `headSha` ; null sinon. */
-function dernierRunVert(runs, headSha) {
-  const verts = runs
+/** Runs réussis, hors `headSha`, du plus récent au plus ancien. */
+function runsVerts(runs, headSha) {
+  return runs
     .filter((r) => r.conclusion === 'success' && r.head_sha !== headSha)
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return verts[0] ?? null;
+}
+
+/** Run réussi le plus récent, hors `headSha` ; null sinon. */
+function dernierRunVert(runs, headSha) {
+  return runsVerts(runs, headSha)[0] ?? null;
+}
+
+/** Le run a-t-il vraiment tourné ? (jobs de GET …/actions/runs/{id}/jobs ; `nomJob` : ce job-là doit avoir réussi) */
+export function runAnalyse(jobs, nomJob = '') {
+  return (jobs ?? []).some((j) => j.conclusion === 'success' && (!nomJob || j.name === nomJob));
 }
 
 /** HEAD du run réussi le plus récent, hors `headSha` ; null sinon. */
@@ -94,7 +108,15 @@ async function decider() {
   const {workflow_runs: runs = []} = await gh(
     `/repos/${slug}/actions/workflows/${workflow}/runs?event=pull_request&status=success&per_page=30&branch=${encodeURIComponent(headRef)}`,
   );
-  const runVert = dernierRunVert(runs, headSha);
+  // Le plus récent run vert qui a vraiment tourné (pas un brouillon sauté).
+  let runVert = null;
+  for (const r of runsVerts(runs, headSha).slice(0, 10)) {
+    const {jobs = []} = await gh(`/repos/${slug}/actions/runs/${r.id}/jobs?per_page=100`);
+    if (runAnalyse(jobs, process.env.CI_JOB_CHANGES)) {
+      runVert = r;
+      break;
+    }
+  }
   const headVert = runVert?.head_sha ?? null;
   const baseVert = baseDuRun(runVert, headRef);
   const comparaison = headVert && baseVert === baseActuelle ? await gh(`/repos/${slug}/compare/${headVert}...${headSha}`) : null;

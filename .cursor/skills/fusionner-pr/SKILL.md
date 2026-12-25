@@ -29,8 +29,16 @@ description: >-
 ## 2. Merge
 
 1. PR Ready for review (not Draft): undraft if needed.
-2. `gh pr merge --squash --delete-branch`.
+2. Write the squash message yourself, never GitHub's default: it copies every commit message, and a CI-skip marker quoted in one of them silences every workflow of the push to **base**. From the repo root, `<corps>` = a temporary file outside the repo:
+
+   ```bash
+   SUJET="$(node agents/scripts/message-de-squash.mjs <PR number> <corps>)" \
+     && gh pr merge <PR number> --squash --delete-branch --subject "$SUJET" --body-file <corps>
+   ```
+
+   The script keeps the commit messages and defuses the markers. It fails (exit `2`) → **stop**, quote it. Do not merge without it.
 3. Confirm **base** has **one** new squash commit for this PR (`git fetch` then log on `origin/<base>`).
+4. When a workflow of `.github/workflows/` runs on `push` to **base**: `gh run list --commit <squash SHA>` must list a run within a minute. None → say so in the reply, with what did not run (CI, publications). Do not push an empty commit to force it.
 
 ## 3. Tags stay on the old SHA
 

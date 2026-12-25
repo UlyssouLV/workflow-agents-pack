@@ -3,9 +3,11 @@ name: Build docs
 
 # Check de PR, et build réutilisé par deploy-docs.yml sur main (workflow_call) :
 # une seule définition du build Docusaurus.
+# Variable de dépôt CI_IGNORE_BROUILLONS à `true` (facultative) : aucun job sur une
+# PR en brouillon (sauté = vert), la CI part au passage en « Ready for review ».
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:
       upload-pages:
@@ -22,7 +24,7 @@ jobs:
   # le check requis en attente sur une PR qui ne touche pas la doc.
   changes:
     name: Detect changes
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && (!github.event.pull_request.draft || vars.CI_IGNORE_BROUILLONS != 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,9 +50,10 @@ jobs:
       !failure() && !cancelled() &&
       (github.event_name != 'pull_request' || needs.changes.outputs.docs == 'true')
     # Au niveau du job : le workflow est aussi appelé par deploy-docs. Un nouveau
-    # push sur la PR annule le build précédent ; ailleurs (run_id), aucun.
+    # push sur la PR annule le build précédent ; ailleurs (run_id), aucun. Groupe
+    # séparé brouillon / prête : un run sauté n'annule jamais le vrai run.
     concurrency:
-      group: build-docs-${{ github.event.pull_request.number || github.run_id }}
+      group: build-docs-${{ github.event.pull_request.number || github.run_id }}-${{ github.event.pull_request.draft && 'brouillon' || 'pret' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:

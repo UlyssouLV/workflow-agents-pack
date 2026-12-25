@@ -168,7 +168,7 @@ _(brouillon produit pour la release ; images sous `docs/img/changelog/<nom>/` ; 
 Only when role **`staging`** resolves and the Closed human-test child lists at least one **Staging** scenario. `finaliser-la-version` then ships in **two passes**:
 
 1. **Pre-release** — `/crel vX.Y.Z-rc.<k> --prerelease` on the version branch `HEAD` (not squashed). GitHub marks it *Pre-release*; it never becomes *Latest*. Its only job is to make the project's release workflows build the artifacts (images, installers…) and attach them, so staging can run them. `<k>` starts at `1` and goes up by one after each fix.
-2. **Final Release** — `vX.Y.Z`, the usual notes, on the **same SHA** as the last green rc, once the staging trial is Closed with every scenario OK. Then the pre-release **Releases** of this version are deleted (`gh release delete <tag>-rc.<k> --yes`, **without** `--cleanup-tag`): the `-rc.<k>` tags stay as the trace of what was tried.
+2. **Final Release** — `vX.Y.Z`, the usual notes, on the **same SHA** as the last green rc, once the staging trial is Closed with every scenario OK. Then, once the release workflows of `vX.Y.Z` have succeeded (they may read the rc's files on its pre-release), the pre-release **Releases** of this version are deleted (`gh release delete <tag>-rc.<k> --yes`, **without** `--cleanup-tag`): the `-rc.<k>` tags stay as the trace of what was tried.
 
 Pre-release notes are minimal — no screenshots, no aperçus, no human-test illustration:
 

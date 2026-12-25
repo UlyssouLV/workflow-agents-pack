@@ -45,6 +45,7 @@ const GH_CONNUS = [
   '/opt/homebrew/bin/gh',
   '/usr/local/bin/gh',
   '/usr/bin/gh',
+  'C:\\Program Files\\GitHub CLI\\gh.exe',
 ];
 
 /**

@@ -23,7 +23,7 @@ Paths: **`agents/roles.yml`**.
 
 ## 0. Locate the PR
 
-Resolve **base** / release **tag** prefix per `agents/docs/integration-channel.md`. Current branch must not be **protected** (`main` / `master` / **base**). Resolve the open PR for this branch (`gh pr view`). If none, stop. PR base must be **base**. Releases via `/crel` use **tag(X.Y.Z)** (e.g. `orchestrator-v0.1.0` on this channel).
+Resolve **base** / release **tag** prefix per `agents/docs/integration-channel.md`. Current branch must not be **protected** (`main` / `master` / **base**). Resolve the open PR for this branch (`gh pr view`). If none, stop. PR base must be **base**. **Draft → ready:** the PR is still a draft (`gh pr view --json isDraft`) → `gh pr ready` now. PR workflows may skip every job of a draft, so the CI this skill waits for (steps 3 and 4) may only start once the PR is ready. Releases via `/crel` use **tag(X.Y.Z)** (e.g. `orchestrator-v0.1.0` on this channel).
 
 **Version name `<nom>`**: from the branch `version/<nom>`. Branch opened before the rule (`vX.Y.Z-<slug>`): the roadmap's `**Nom.**` of the version whose title matches the PR title (`docs/dev/feuille-de-route/feuille-de-route-dev.md` names each such branch). Unsure: ask and **wait**. **`<Titre>`** = that version's roadmap title (PR title without any `VX.Y.Z — ` prefix). **`<parent>`** = the spec issue (`Fixes #<parent>` of the PR, `Issue parente` of the spec). The spec is `docs/specs/<nom>.md` (old branch: `docs/specs/vX.Y.Z-….md`).
 
@@ -105,6 +105,8 @@ If anything is stale (except soft-skip on missing suivi / docs-site role / missi
 
 One read, on the PR `HEAD` after the docs commit. This analysis covers the branch, not one child. Do not reopen children. Do not add a label.
 
+Sonar paused: `gh variable get SONAR_DESACTIVE` prints `true` → continue. One line that Sonar is paused. Do not `/qg`. Do not `/cqg`. (Variable absent: `gh` exits with an error, go on.)
+
 Load `.env` the same way **`quality-gate`** does. If any of that skill’s three `SONAR_*` keys is missing or empty → continue. One line that Sonar is skipped. Do not `/qg`. Do not `/cqg`.
 
 Otherwise run **`quality-gate`** as if **`/qg -w`**.
@@ -141,7 +143,7 @@ Otherwise run **`quality-gate`** as if **`/qg -w`**.
 
 Otherwise run skill **`creer-release`** as if the user had typed **`/crel vN`**, with purpose `<Titre>`, version name `<nom>` and parent `#<parent>` for the notes (`Version : <nom> (#<parent>)`). That skill owns title (`VN — <Titre>`) and notes layout (the full one, with the human-test illustration). After a pre-release, the target is the SHA of the last rc tag, which is `HEAD`. **Gestures for the administrator:** list what the administrator must do once the server runs this version (new secret to set, command to run, setting to check), from the spec, the child tickets and `git diff --name-only origin/<base>...HEAD`; pass them so the notes get a `## Pour l’administrateur` section (`agents/issue-tracker.md`, *Release notes*). None → no section. Wait until the release is visible.
 
-After a pre-release: delete the pre-release **Releases** of this version (`gh release delete vN-rc.<k> --yes` for each `k`, **without** `--cleanup-tag`): the tags stay. One line listing them.
+After a pre-release: delete the pre-release **Releases** of this version (`gh release delete vN-rc.<k> --yes` for each `k`, **without** `--cleanup-tag`): the tags stay. One line listing them. **Not before** the project's `release: published` workflows of `vN` have succeeded (`gh run list --event release --branch vN`, then `gh run watch <id>`): they may read the rc's files on its pre-release. No such workflow → delete right away. One of them failed → **stop**, do not delete: name it.
 
 **Two CI cycles, the second one tiny.** A version runs the PR CI twice at this stage:
 

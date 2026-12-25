@@ -4,8 +4,9 @@ description: >-
   Commit the current branch (HEAD vs working tree) using message-de-commit
   `/mc -d` block 3. Use when the user types `/c`, or after this skill asked
   « Êtes-vous sûr » for a force-push and they reply oui or non. `-a` stages
-  the whole working tree; `-p` pushes; `-p -f` force-with-lease only after
-  oui on the next turn. Not `/mc` (message only). Not on the integration
+  the whole working tree; `-p` pushes; `-p -ci` / `-p -sci` push with or
+  without the PR CI (PR made ready / back to draft); `-p -f` force-with-lease
+  only after oui on the next turn. Not `/mc` (message only). Not on the integration
   base (`main` by default, or base_branch from
   agents/integration-channel.yml) except `/init` on `main` only.
 ---
@@ -14,7 +15,7 @@ description: >-
 
 `/c` **is** permission to `git commit` on the **current** branch. `/c -p` **is** permission to `git push`. `/c -p -f` **is** permission to `git push --force-with-lease` **only** after **oui** on the following turn. Never `.env`, `*.db`, `.venv/`, secrets. Do not switch branch.
 
-`/` = this skill’s trigger. `-` = options. Treat `/c`, `-a`, `-p`, `-f` as whole tokens. Order of options does not matter.
+`/` = this skill’s trigger. `-` = options. Treat `/c`, `-a`, `-p`, `-f`, `-ci`, `-sci` as whole tokens. Order of options does not matter.
 
 **Base / protected:** resolve per `agents/docs/integration-channel.md` (*Résolution*).
 
@@ -30,7 +31,7 @@ Do not commit again on this turn.
 ## 1. Guards
 
 1. `git branch --show-current` is **protected** → stop, **except** when the branch is `main` / `master` **and** the current user message is **`/init`** or **« Initialise le repo »** (that skill is the only allowed commit on `main`). Never commit on an integration **base** that is not `main`. Still refuse force-push to **protected** branches.
-2. `-f` without `-p` → stop. Say `-f` only exists as `/c -p -f`.
+2. `-f` without `-p` → stop. Say `-f` only exists as `/c -p -f`. Same for `-ci` / `-sci` without `-p`, and `-ci` with `-sci` → stop.
 3. Without `-a`: if the index is empty (`git diff --cached --quiet`) → stop. Say to stage files or pass `-a`.
 4. Always unstage secrets (`.env`, `*.db`, `.venv/`, credential files) before committing, even if the user had staged them.
 
@@ -59,8 +60,19 @@ Done when `git status` shows the commit on HEAD. Reply with the short SHA and th
 ## 5. Push
 
 - No `-p`: stop after the commit.
-- `-p` without `-f`: `git push` the current branch (`-u origin HEAD` if it has no upstream). No force. Then stop.
+- `-p` without `-f`: `git push` the current branch (`-u origin HEAD` if it has no upstream). No force. Then the CI option below, then stop.
 - `-p` with `-f`: **do not push**. Ask in French: **Êtes-vous sûr ?** Then one short paragraph of what will run: `git push --force-with-lease` to `origin/<current-branch>`, which rewrites remote history. Tell them to reply **oui** to proceed. Wait.
+
+**CI option** — only when the project's PR workflows skip their jobs on a draft (`grep -l draft .github/workflows/*.yml` finds the condition, and the repo variable it reads, if any, is on: `gh variable get CI_IGNORE_BROUILLONS` for the pack's templates). Otherwise `-ci` / `-sci` have no effect: say so, leave the PR state alone and push.
+
+- `-sci` (sans CI): **before** the push, the open PR of the branch (`gh pr view --json number,isDraft`) is not a draft → `gh pr ready --undo`. The push then runs no job.
+- `-ci` (avec CI): **before** the push, the PR is a draft → `gh pr ready`; the push then starts the CI on the new HEAD. Never after the push: the push's draft run and the ready run would race.
+- Neither: the PR keeps its state (a draft PR runs no CI, a ready PR runs it).
+- No open PR for the branch: say there is no PR CI to drive, push anyway.
+
+Never write `[skip ci]` (or `[ci skip]`, `[no ci]`, `skip-checks: true`) in a commit message: the squash message keeps every commit message, so it would skip the CI and the publications of the push to **base**. Not even to quote or forbid it: GitHub reads the marker anywhere in the message. Name it without its brackets.
+
+When the CI option applies, reply with the PR state after the push (draft = sans CI, ready = avec CI).
 
 ## Not this skill
 
