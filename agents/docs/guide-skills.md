@@ -250,7 +250,7 @@ Crée la GitHub Release **sur le SHA de la branche courante**, pas la base. Tag 
 
 **Corps :** inutile.
 
-Squash-merge du PR de la branche courante dans la **base** (`main` ou canal), suppression de la branche **feature** seulement (jamais la base). Si `agents/checks-requis.yml` existe, refuse tant qu’un check de cette liste n’est pas vert (`agents/docs/checks-requis.md`). Ne déplace pas le tag de release. Équivalent : « fusionne le PR ».
+Squash-merge du PR de la branche courante dans la **base** (`main` ou canal), suppression de la branche **feature** seulement (jamais la base). Si `agents/checks-requis.yml` existe, refuse tant qu’un check de cette liste n’est pas vert (`agents/docs/checks-requis.md`). Écrit lui-même le message du squash (`agents/scripts/message-de-squash.mjs`) : un marqueur « skip ci » cité dans un commit de la PR ne coupe plus la CI de la base. Ne déplace pas le tag de release. Équivalent : « fusionne le PR ».
 
 **Exemple :**
 
@@ -362,7 +362,7 @@ Lit **`/qg`**, corrige ce que le gate exige. Ne relit pas le même SHA (même an
 
 **Commande :** `/c`
 
-**Options :** `-a` — tout le working tree, pas seulement l’index. `-p` — push après le commit. `-p -f` — `--force-with-lease` après confirmation **oui** au message suivant.
+**Options :** `-a` — tout le working tree, pas seulement l’index. `-p` — push après le commit. `-p -sci` — push **sans CI** : la PR repasse en brouillon avant le push (les jobs de PR sont sautés sur un brouillon). `-p -ci` — push **avec CI** : la PR passe en « Ready for review » avant le push. Ces deux options n’ont d’effet que si les workflows de PR du projet sautent les brouillons (modèles du pack : variable de dépôt `CI_IGNORE_BROUILLONS` à `true`). Sans l’une ou l’autre, la PR garde son état. `-p -f` — `--force-with-lease` après confirmation **oui** au message suivant. Jamais `[skip ci]` dans un message : le squash le recopierait sur la base.
 
 **Corps :** inutile ; le skill relit le diff via `/mc -d` (bloc 3 = message).
 
@@ -376,6 +376,10 @@ Commit sur la branche courante (HEAD ↔ working tree). Défaut = fichiers déj�
 
 ```
 /c -a -p
+```
+
+```
+/c -a -p -sci
 ```
 
 ```
@@ -528,7 +532,7 @@ Met à jour le HTML de la semaine courante pour la version livrée ; PDF si `gen
 
 **Corps :** inutile.
 
-Après une **`/code-review`** acceptée : branche à jour avec la base (sinon Finalise **fusionne la base lui-même**, résout les conflits, cherche ceux que git ne signale pas, relance lint, typage et `/t -a`, et ne s’arrête que sur un choix produit), numéro de la version : le prochain libre de son **Type** après la dernière Release, les pré-releases en cours réservant le leur (`docs/dev/feuille-de-route/README.md`, *Nom, Type et Numéro prévu* ; pas de Release pour un type sans numéro ; arrêt si le diff du rôle optionnel `livrables` ne s’accorde pas avec le Type), tous les enfants Closed (y compris le ticket **tests humains** — sinon stop et **`/th`**), aucune PR Dependabot ouverte si `.github/dependabot.yml` existe + docs à jour (`readme`, `roadmap` — et le bandeau d’avancement du README si `scripts/avancement-feuille-de-route.mjs` existe —, **`/msa`** si rôle suivi présent, le brouillon de nouveautés `docs/nouveautes/<nom>/` si `scripts/brouillon-nouveautes.mjs` existe et que la version a un numéro — une nouveauté par puce du « Ce qu’on peut faire maintenant » des tests humains, rien sans ce paragraphe — `/c -a -p` si besoin), puis **`/qg -w`** (puis **`/cqg`** si le gate n’est pas `OK`), puis les checks exigés si `agents/checks-requis.yml` existe.
+Après une **`/code-review`** acceptée : la PR sort du brouillon (`gh pr ready`, sinon la CI de PR ne tourne pas), branche à jour avec la base (sinon Finalise **fusionne la base lui-même**, résout les conflits, cherche ceux que git ne signale pas, relance lint, typage et `/t -a`, et ne s’arrête que sur un choix produit), numéro de la version : le prochain libre de son **Type** après la dernière Release, les pré-releases en cours réservant le leur (`docs/dev/feuille-de-route/README.md`, *Nom, Type et Numéro prévu* ; pas de Release pour un type sans numéro ; arrêt si le diff du rôle optionnel `livrables` ne s’accorde pas avec le Type), tous les enfants Closed (y compris le ticket **tests humains** — sinon stop et **`/th`**), aucune PR Dependabot ouverte si `.github/dependabot.yml` existe + docs à jour (`readme`, `roadmap` — et le bandeau d’avancement du README si `scripts/avancement-feuille-de-route.mjs` existe —, **`/msa`** si rôle suivi présent, le brouillon de nouveautés `docs/nouveautes/<nom>/` si `scripts/brouillon-nouveautes.mjs` existe et que la version a un numéro — une nouveauté par puce du « Ce qu’on peut faire maintenant » des tests humains, rien sans ce paragraphe — `/c -a -p` si besoin), puis **`/qg -w`** (puis **`/cqg`** si le gate n’est pas `OK`), puis les checks exigés si `agents/checks-requis.yml` existe.
 
 **Avec un staging** (rôle `staging`) et des scénarios Staging : **deux passages**. 1) Pré-release **`vX.Y.Z-rc.<k>`** (`/crel --prerelease`, notes minimales, sans captures) : elle sert à construire et rattacher les artefacts ; Finalise crée l’enfant **Essai en staging — VX.Y.Z** et s’arrête. `/th` le joue sur staging ; un KO se corrige sur la branche et le Finalise suivant publie `rc.<k+1>`. 2) Essai fermé et OK : Finalise relancé publie la **Release finale `vX.Y.Z`** sur le même SHA que la dernière rc, et supprime les Releases rc (les tags restent). Sans staging : un seul passage, Release finale directe.
 

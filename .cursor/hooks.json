@@ -11,6 +11,11 @@
         "command": "sh .cursor/hooks/bloque-up-ecarts-pack.sh",
         "matcher": "Skill",
         "failClosed": false
+      },
+      {
+        "command": "sh .cursor/hooks/bloque-suite-complete.sh",
+        "matcher": "Skill",
+        "failClosed": false
       }
     ],
     "subagentStart": [
@@ -22,6 +27,10 @@
     "beforeShellExecution": [
       {
         "command": "sh .cursor/hooks/bloque-up-ecarts-pack.sh",
+        "failClosed": false
+      },
+      {
+        "command": "sh .cursor/hooks/bloque-suite-complete.sh",
         "failClosed": false
       }
     ]

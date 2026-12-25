@@ -20,6 +20,16 @@
             "statusMessage": "Refuse /up tant qu'un écart avec le pack est à reporter"
           }
         ]
+      },
+      {
+        "matcher": "Skill|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { python3 -c \"\" </dev/null >/dev/null 2>&1 && exec python3 .claude/hooks/bloque-suite-complete.py; exec py -3 .claude/hooks/bloque-suite-complete.py; }",
+            "statusMessage": "Refuse une suite de tests complète hors /t -a ou Finalise"
+          }
+        ]
       }
     ]
   }

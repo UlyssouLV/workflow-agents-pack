@@ -106,8 +106,16 @@
   background: var(--bbass-muted);
 }
 
+/* Bloquée : pointillés sur fond gris plutôt qu'une opacité, qui pâlissait
+   aussi le texte sous 4,5:1. */
 .carteBloquee {
-  opacity: 0.78;
+  border-style: dashed;
+  background: var(--bbass-muted);
+  box-shadow: none;
+}
+
+.carteBloquee .etatBloquee {
+  background: var(--bbass-fond);
 }
 
 .attend {
@@ -122,6 +130,11 @@
   border: 1px solid color-mix(in srgb, #1b6b3a 25%, var(--bbass-bordure));
   border-radius: 0.65rem;
   background: color-mix(in srgb, #1b6b3a 4%, white);
+}
+
+/* Cibles de 24 px au moins, espace compris (WCAG 2.5.8). */
+.ouvrablesListe li + li {
+  margin-top: 0.35rem;
 }
 
 .ouvrablesTitre {

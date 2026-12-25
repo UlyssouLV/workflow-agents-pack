@@ -15,9 +15,12 @@ name: Dépendances à jour
 # qui relit alors l’état du moment. pull_request_target : le workflow vient de
 # la branche par défaut (une branche Dependabot ancienne ne l’a pas) et le jeton peut relancer ;
 # aucun code de la PR n’est récupéré.
+#
+# Variable de dépôt CI_IGNORE_BROUILLONS à `true` (facultative) : aucun job sur une
+# PR en brouillon (sauté = vert), la CI part au passage en « Ready for review ».
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   pull_request_target:
     types: [opened, reopened, closed]
 
@@ -25,14 +28,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number }}
+  # Groupe séparé brouillon / prête : un run sauté n'annule jamais le vrai run.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft && 'brouillon' || 'pret' }}
   cancel-in-progress: true
 
 jobs:
   verifie:
     name: Dépendances à jour
     # Une PR Dependabot ne se bloque pas elle-même : job sauté, donc vert.
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    if: github.event_name == 'pull_request' && (!github.event.pull_request.draft || vars.CI_IGNORE_BROUILLONS != 'true') && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read

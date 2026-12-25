@@ -40,8 +40,8 @@ Follow **`<suivi>/README.md`** (*Structure HTML*, *Langage*):
 
 1. TOC: ensure an entry `#version-<id>` under Descriptif des versions, labelled as above.
 2. Bloc `.version#version-<id>`: create if missing; heading `VX.Y.Z — <Titre>` (no Release: `<Titre>`, and say « Sans Release » in the body); set badge to  
-   `Déployé le JJ/MM/AAAA à HH:MM` (`.deploye`, drop `.prevu`); body = what shipped in **functional product** language (no stack, no tool package names, no `#ticket` in day bullets / version body).
-3. **Travail réalisé**: add a bullet on **today’s** `.jour` (or the ship day if the user gives it).
+   `Déployé le JJ/MM/AAAA à HH:MM` (`.deploye`, drop `.prevu`): the **final** Release's `publishedAt` (`gh release view vX.Y.Z --json publishedAt`, UTC) converted to the project's time zone (**Europe/Paris** by default), 24-hour clock; never the staging pre-release time nor the local clock. No Release: the merge time, same rules; body = what shipped in **functional product** language (no stack, no tool package names, no `#ticket` in day bullets / version body).
+3. **Travail réalisé**: add a bullet on the ship day's `.jour` (date of the Release in that time zone), opening with the version number: `<strong>VX.Y.Z livrée</strong> — <what the users see>` (no Release: `<strong><Titre></strong> (sans Release) — …`). A bullet written earlier for the same version (e.g. at the staging trial) is replaced, not duplicated.
 4. **Livré pour** / recap: fold the version into the “livré” side.
 5. **Reste à implémenter**: remove the version if listed as still todo (by title).
 6. **Order**: keep `.version` blocks and their TOC entries chronological — shipped versions by `Déployé le` date and time, not by version number, then planned versions. Move the block and its TOC entry when the version ships out of order.

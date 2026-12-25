@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {baseDuRun, decisionEclair, dernierHeadVert} from './ci-eclair.mjs';
+import {baseDuRun, decisionEclair, dernierHeadVert, runAnalyse} from './ci-eclair.mjs';
 
 /** Run de workflow au format de l'API GitHub (GET …/actions/workflows/ci.yml/runs). */
 const run = (sha, date, conclusion = 'success') => ({head_sha: sha, created_at: date, conclusion});
@@ -79,4 +79,16 @@ test('un fichier déplacé sous docs/img/ depuis ailleurs relance tout, et la ra
 test('un renommage à l’intérieur de docs/img/ reste en CI éclair', () => {
   const c = {status: 'ahead', files: [{filename: 'docs/img/b.png', previous_filename: 'docs/img/a.png', status: 'renamed'}]};
   assert.equal(decisionEclair({...BASES, headVert: 'bbb', comparaison: c}).eclair, true);
+});
+
+test('un run « réussi » dont tous les jobs sont sautés (PR en brouillon) n’a rien testé', () => {
+  assert.equal(runAnalyse([{name: 'changes', conclusion: 'skipped'}, {name: 'tests', conclusion: 'skipped'}]), false);
+  assert.equal(runAnalyse([]), false);
+  assert.equal(runAnalyse([{name: 'changes', conclusion: 'success'}, {name: 'tests', conclusion: 'skipped'}]), true);
+});
+
+test('avec CI_JOB_CHANGES, seul le succès de ce job compte', () => {
+  const brouillon = [{name: 'changes', conclusion: 'skipped'}, {name: 'CI', conclusion: 'success'}];
+  assert.equal(runAnalyse(brouillon, 'changes'), false);
+  assert.equal(runAnalyse([{name: 'changes', conclusion: 'success'}], 'changes'), true);
 });

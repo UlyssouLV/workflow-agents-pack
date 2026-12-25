@@ -58,6 +58,9 @@ def fautifs(requis: list[str], checks: list[dict[str, str]]) -> list[tuple[str, 
 
 
 def main(argv: list[str]) -> int:
+    for flux in (sys.stdout, sys.stderr):
+        if hasattr(flux, "reconfigure"):
+            flux.reconfigure(encoding="utf-8")
     try:
         requis = lire_requis(LISTE)
     except (OSError, ValueError) as erreur:
@@ -72,7 +75,8 @@ def main(argv: list[str]) -> int:
 
     # gh sort en 1 (check rouge) ou 8 (en attente) : seule la sortie compte.
     commande = ["gh", "pr", "checks", *pr, "--json", "name,bucket"]
-    gh = subprocess.run(commande, capture_output=True, text=True, check=False)
+    # gh écrit en UTF-8 : sans encoding, Windows lit en cp1252 et « Dépendances à jour » paraît absent.
+    gh = subprocess.run(commande, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     try:
         checks = json.loads(gh.stdout)
         if not isinstance(checks, list):
